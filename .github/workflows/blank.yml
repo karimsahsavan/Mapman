@@ -1,4 +1,3 @@
-
 name: Build ShikDialer APK
 
 on:
@@ -34,7 +33,7 @@ jobs:
       - name: Extract project
         run: |
           mkdir -p project
-          unzip -q ShikDialer_v21_compilefix.zip -d project
+          unzip -q ShikDialer_v22.zip -d project
           PROJECT_DIR=$(find project -name settings.gradle.kts -print -quit | xargs dirname)
           if [ -z "$PROJECT_DIR" ]; then
             echo "Project not found"
