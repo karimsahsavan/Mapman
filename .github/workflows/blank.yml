@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "ShikDialer_v21_compilefix.zip"
+      - "ShikDialer_v22.zip"
       - ".github/workflows/blank.yml"
 
 jobs:
