@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -27,33 +27,34 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Install SDK packages
         run: |
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Extract project ZIP
+      - name: Extract project
         run: |
           mkdir -p project
           unzip -q ShikDialer_v21_compilefix.zip -d project
-          PROJECT_DIR=$(find project -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          PROJECT_DIR=$(find project -name settings.gradle.kts -print -quit | xargs dirname)
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Gradle project not found in ZIP"
+            echo "Project not found"
             exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
 
-      - name: Build Debug APK
+      - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+          gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ShikDialer-debug-APK
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: "project/**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
