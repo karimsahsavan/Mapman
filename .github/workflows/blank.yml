@@ -1,28 +1,26 @@
 
-name: ShikDialer APK Build
+name: Build ShikDialer APK
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
-
-permissions:
-  contents: read
+  push:
+    paths:
+      - "ShikDialer_v21_compilefix.zip"
+      - ".github/workflows/blank.yml"
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -31,51 +29,31 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Extract project ZIP
-        shell: bash
         run: |
-          if [ -f settings.gradle ] || [ -f settings.gradle.kts ]; then
-            PROJECT_DIR="$GITHUB_WORKSPACE"
-          else
-            ZIP_FILE=$(find . -maxdepth 2 -type f -iname "*.zip" | head -n 1)
-            if [ -z "$ZIP_FILE" ]; then
-              echo "ERROR: No project ZIP found"
-              exit 1
-            fi
-
-            mkdir -p "$RUNNER_TEMP/shikdialer"
-            unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/shikdialer"
-
-            SETTINGS=$(find "$RUNNER_TEMP/shikdialer" -maxdepth 5 \
-              -type f \( -name settings.gradle -o -name settings.gradle.kts \) \
-              -print -quit)
-
-            if [ -z "$SETTINGS" ]; then
-              echo "ERROR: Gradle settings file not found in ZIP"
-              exit 1
-            fi
-
-            PROJECT_DIR=$(dirname "$SETTINGS")
+          mkdir -p project
+          unzip -q ShikDialer_v21_compilefix.zip -d project
+          PROJECT_DIR=$(find project -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Gradle project not found in ZIP"
+            exit 1
           fi
-
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project directory: $PROJECT_DIR"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
       - name: Build Debug APK
         run: |
           cd "$PROJECT_DIR"
-          gradle assembleDebug --stacktrace
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ShikDialer-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          name: ShikDialer-debug-APK
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
