@@ -1,3 +1,4 @@
+
 name: Build Soccer Stars AI APK
 
 on:
@@ -30,39 +31,63 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Soccer Stars AI project
         run: |
           mkdir -p soccer-project
           unzip -q SoccerStarsAI.zip -d soccer-project
-          PROJECT_DIR="$(find soccer-project \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)"
+
+          PROJECT_DIR="$(find soccer-project \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit | xargs -r dirname)"
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: Gradle settings file was not found in SoccerStarsAI.zip"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Found project at: $PROJECT_DIR"
-          if [ ! -f "$PROJECT_DIR/app/build.gradle" ] && [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
-            echo "ERROR: app Gradle file was not found"
+            echo "ERROR: Gradle settings file not found!"
             exit 1
           fi
 
-      - name: Setup Gradle 8.11.1
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project found: $PROJECT_DIR"
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ] && \
+             [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "ERROR: App Gradle file not found!"
+            exit 1
+          fi
+
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Build debug APK
-        run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug --stacktrace
+      - name: Build Debug APK
+        run: |
+          gradle --no-daemon \
+            -p "$PROJECT_DIR" \
+            assembleDebug \
+            --stacktrace
+
+      - name: Verify APK
+        run: |
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SoccerStarsAI-debug
+          name: SoccerStarsAI-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
